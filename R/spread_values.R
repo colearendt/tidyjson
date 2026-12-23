@@ -120,9 +120,25 @@ json_factory <- function(map.function) {
 #' @return a function that can operate on parsed JSON data
 NULL
 
+# Map to character while explicitly coercing scalar logical and numeric values
+map_chr_coerce <- function(.x, .f) {
+  purrr::map_chr(.x, function(x) {
+    val <- .f(x)
+    # Coerce unclassed non-dimensional logical/integer/double scalars explicitly;
+    # leave characters, lists, S3 objects, matrices, and non-scalars untouched so
+    # purrr::map_chr handles strings natively and still rejects invalid types.
+    if (!is.object(val) && is.null(dim(val)) &&
+        (is.logical(val) || is.numeric(val)) && length(val) == 1L) {
+      as.character(val)
+    } else {
+      val
+    }
+  })
+}
+
 #' @rdname json_functions
 #' @export
-jstring <- json_factory(purrr::map_chr)
+jstring <- json_factory(map_chr_coerce)
 
 #' @rdname json_functions
 #' @export

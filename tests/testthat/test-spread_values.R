@@ -333,3 +333,37 @@ test_that("works with x, json as input", {
                    '{"json": 1}' %>% spread_values(y = jnumber("json")) %>% rename(json = y))
 
 })
+
+test_that("jstring coerces scalar logical and numeric values without purrr deprecation warning", {
+
+  json <- c(
+    '{"a": "text"}',
+    '{"a": 1}',
+    '{"a": 1.5}',
+    '{"a": true}',
+    '{"a": false}',
+    '{"a": null}'
+  )
+
+  expect_silent(
+    res <- json %>% spread_values(a = jstring("a"))
+  )
+  expect_identical(res$a, c("text", "1", "1.5", "TRUE", "FALSE", NA_character_))
+
+  expect_silent(
+    res_rec <- '{"a": {"b": 1}}' %>% spread_values(a = jstring("a", recursive = TRUE))
+  )
+  expect_identical(res_rec$a, "1")
+
+  expect_error('{"a": {"b": 1}}' %>% spread_values(a = jstring("a")))
+  expect_error('{"a": [1]}' %>% spread_values(a = jstring("a")))
+  expect_error('{"a": {"b": 1, "c": 2}}' %>% spread_values(a = jstring("a", recursive = TRUE)))
+
+  expect_error(as_tbl_json(list(list(a = factor("x")))) %>% spread_values(a = jstring("a")))
+  expect_error(as_tbl_json(list(list(a = as.raw(65)))) %>% spread_values(a = jstring("a")))
+  expect_error(as_tbl_json(list(list(a = 1 + 2i))) %>% spread_values(a = jstring("a")))
+  expect_error(as_tbl_json(list(list(a = as.Date("2020-01-01")))) %>% spread_values(a = jstring("a")))
+  expect_error(as_tbl_json(list(list(a = structure(1L, class = "foo")))) %>% spread_values(a = jstring("a")))
+  expect_error(as_tbl_json(list(list(a = matrix(1L, 1, 1)))) %>% spread_values(a = jstring("a")))
+
+})
